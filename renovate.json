@@ -19,6 +19,16 @@
       "matchStrings": [
         "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\s+\\w+_VERSION: (?<currentValue>\\S+)"
       ]
+    },
+    {
+      "customType": "regex",
+      "description": "Tool versions pinned in make/*.mk with a `# renovate:` comment",
+      "managerFilePatterns": [
+        "/^make/.+\\.mk$/"
+      ],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\s+\\w+_VERSION \\?= (?<currentValue>\\S+)"
+      ]
     }
   ],
   "packageRules": [
@@ -28,6 +38,13 @@
       ],
       "groupName": "GitHub Workflows",
       "commitMessageTopic": "GitHub Workflows"
+    },
+    {
+      "matchFileNames": [
+        "make/**"
+      ],
+      "groupName": "Make tools",
+      "commitMessageTopic": "Make tools"
     }
   ]
 }

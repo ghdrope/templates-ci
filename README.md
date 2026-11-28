@@ -50,7 +50,42 @@ make update-go-mk                         # copy go.mk from main
 make update-go-mk GO_MK_VERSION=<ref>     # or from a branch, tag or commit
 ```
 
-The first line of the copy records the commit it came from. Review the diff and commit it. `make help` lists the targets.
+It also updates the project's `.golangci.yml` from [`make/golangci.yml`](make/golangci.yml), the lint configuration shared by all projects. The first line of each copy records the commit it came from. Review the diff and commit both files. `make help` lists the targets.
+
+## Shared lint config
+
+golangci-lint only reads a local file, so each project keeps a copy of [`make/golangci.yml`](make/golangci.yml) at `.golangci.yml`, updated by `make update-go-mk`. On top of the standard linters (`errcheck`, `govet`, `ineffassign`, `staticcheck`, `unused`), it enables:
+
+| Linter | What it catches |
+| --- | --- |
+| `gosec` | Security issues: credentials in code, weak file permissions, HTTP servers without timeouts, unchecked paths and URLs |
+| `errorlint` | Errors compared with `==` or type assertions, which break on wrapped errors |
+| `gocritic` | Bugs the standard set misses, such as `os.Exit` skipping deferred calls |
+| `bodyclose` | HTTP response bodies that are never closed |
+| `noctx` | HTTP requests and commands without a context, which can't be cancelled |
+| `unparam` | Parameters and results that are always the same value |
+| `revive` | Go naming and style conventions |
+| `misspell` | Misspelled English words in comments and strings |
+| `unconvert` | Unnecessary type conversions |
+| `nolintlint` | `//nolint` directives that don't name the linter or give a reason |
+
+Left out on purpose: revive's `unused-parameter` (cobra, HTTP and MQTT callbacks have a fixed signature) and its stutter check (`incident.IncidentReport` is fine), and `gosec`, `noctx` and `unparam` in tests. Formatting is checked with `gofmt` and `goimports`.
+
+For a one-off exception, use `//nolint:<linter> // <reason>` on that line: the reason is required.
+
+## Shared Renovate preset
+
+[`renovate/go.json`](renovate/go.json) has the Renovate settings of the Go projects: the package groups, the reviewers and labels, the Helm `appVersion` and Docker Hub image managers, and the packages Renovate must not update. Renovate reads it from this repository on every run, so a change reaches every project without a commit in each one. A project only sets its base branch:
+
+```json
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["github>ghdrope/templates-ci//renovate/go"],
+  "baseBranchPatterns": ["development"]
+}
+```
+
+The tool versions in `make/go.mk` (e.g. `GOVULNCHECK_VERSION`) have a `# renovate:` comment, so Renovate updates them here and the projects get them with the next `make update-go-mk`.
 
 Examples:
 

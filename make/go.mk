@@ -8,6 +8,9 @@
 # `make update-go-mk` in each project and commit the new copy. Anything
 # specific to one project goes in that project's Makefile.
 #
+# `make update-go-mk` also updates the project's .golangci.yml from
+# templates-ci make/golangci.yml.
+#
 # The project's Makefile sets its variables, then includes this file:
 #
 #   PROJECT_NAME  := my-project      # required: binary name, usually the repository name
@@ -54,6 +57,7 @@ LDFLAGS ?= \
 	-X 'github.com/ghdrope/go-version.BuildDate=$(BUILD_DATE)'
 
 # ==== Tools ====
+# renovate: datasource=go depName=golang.org/x/vuln
 GOVULNCHECK_VERSION ?= v1.10.0
 
 # ==== Paths ====
@@ -245,17 +249,22 @@ test-unit: ## Run unit tests with coverage enforcement
 
 
 # ==== go.mk ====
-# update-go-mk resolves GO_MK_VERSION to a commit and writes it on the first
-# line of the copy, so each project records which version it uses.
+# update-go-mk copies go.mk and golangci.yml from templates-ci at
+# GO_MK_VERSION, resolved to a commit that is written on the first line of
+# each copy, so the project records which version it uses.
 GO_MK_REPO := ghdrope/templates-ci
+GOLANGCI_FILE := .golangci.yml
 
 .PHONY: update-go-mk
-update-go-mk: ## Update .make/go.mk from templates-ci main (or GO_MK_VERSION=<ref>)
-	@echo "[TASK] Updating $(GO_MK_FILE) from $(GO_MK_REPO)@$(GO_MK_VERSION)"
+update-go-mk: ## Update .make/go.mk and .golangci.yml from templates-ci main (or GO_MK_VERSION=<ref>)
+	@echo "[TASK] Updating $(GO_MK_FILE) and $(GOLANGCI_FILE) from $(GO_MK_REPO)@$(GO_MK_VERSION)"
 	@SHA=$$(curl -fsSL -H "Accept: application/vnd.github.sha" "https://api.github.com/repos/$(GO_MK_REPO)/commits/$(GO_MK_VERSION)") \
 		|| { echo "❌ Could not resolve $(GO_MK_REPO)@$(GO_MK_VERSION)"; exit 1; }; \
-	{ echo "# Copied from $(GO_MK_REPO)@$$SHA by 'make update-go-mk'. Don't edit this copy."; \
-		curl -fsSL "https://raw.githubusercontent.com/$(GO_MK_REPO)/$$SHA/make/go.mk"; } > "$(GO_MK_FILE).tmp" \
-		|| { rm -f "$(GO_MK_FILE).tmp"; echo "❌ Could not download go.mk at $$SHA"; exit 1; }; \
+	BASE="https://raw.githubusercontent.com/$(GO_MK_REPO)/$$SHA/make"; \
+	STAMP="# Copied from $(GO_MK_REPO)@$$SHA by 'make update-go-mk'. Don't edit this copy."; \
+	{ echo "$$STAMP"; curl -fsSL "$$BASE/go.mk"; } > "$(GO_MK_FILE).tmp" \
+		&& { echo "$$STAMP"; curl -fsSL "$$BASE/golangci.yml"; } > "$(GOLANGCI_FILE).tmp" \
+		|| { rm -f "$(GO_MK_FILE).tmp" "$(GOLANGCI_FILE).tmp"; echo "❌ Could not download the files at $$SHA"; exit 1; }; \
 	mv "$(GO_MK_FILE).tmp" "$(GO_MK_FILE)"; \
-	echo "✅ $(GO_MK_FILE) updated to $(GO_MK_REPO)@$$SHA. Review the diff and commit it"
+	mv "$(GOLANGCI_FILE).tmp" "$(GOLANGCI_FILE)"; \
+	echo "✅ Updated to $(GO_MK_REPO)@$$SHA. Review the diff and commit both files"

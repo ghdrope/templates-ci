@@ -1,0 +1,60 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Renovate settings shared by the Go projects that use templates-ci. Each project extends it and sets its own baseBranchPatterns.",
+  "extends": [
+    "config:recommended"
+  ],
+  "useBaseBranchConfig": "merge",
+  "reviewers": ["ghdrope"],
+  "labels": ["renovate"],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Keep the Helm chart appVersion in sync with the project's releases (line after a `# renovate: datasource=github-releases depName=<owner>/<repo>` comment)",
+      "managerFilePatterns": [
+        "/(^|/)Chart\\.yaml$/"
+      ],
+      "matchStrings": [
+        "#\\s*renovate: datasource=github-releases depName=(?<depName>\\S+)[^\\n]*\\nappVersion:\\s*[\"']?(?<currentValue>[^\"'\\s]+)"
+      ],
+      "datasourceTemplate": "github-releases",
+      "extractVersionTemplate": "^v?(?<version>\\d+\\.\\d+)",
+      "versioningTemplate": "semver-coerced"
+    },
+    {
+      "customType": "regex",
+      "description": "Update Docker Hub images in Helm templates (line after a `# renovate: docker-hub-image` comment)",
+      "managerFilePatterns": [
+        "/\\.ya?ml(?:\\.tpl)?$/"
+      ],
+      "matchStrings": [
+        "#\\s*renovate: docker-hub-image\\s*\\n[ \\t]*image:\\s*(?<depName>[^\\s]+):(?<currentValue>[^\\s#]+)"
+      ],
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "docker"
+    }
+  ],
+  "packageRules": [
+    {
+      "matchFileNames": [
+        ".github/workflows/**"
+      ],
+      "groupName": "GitHub Workflows",
+      "commitMessageTopic": "GitHub Workflows"
+    },
+    {
+      "matchFileNames": [
+        "go.**"
+      ],
+      "groupName": "Go Packages",
+      "commitMessageTopic": "Go Packages"
+    },
+    {
+      "description": "kube-openapi has no releases and must match the version k8s.io/apimachinery expects; it moves with the k8s.io packages via go mod tidy",
+      "matchPackageNames": [
+        "k8s.io/kube-openapi"
+      ],
+      "enabled": false
+    }
+  ]
+}
