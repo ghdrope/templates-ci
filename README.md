@@ -28,6 +28,30 @@ jobs:
 
 The templates call `make` targets, so the project needs them in its Makefile: `lint`, `format-check`, `test-unit`, `check-vulnerability`, `build` (or `build-all` for multi-component projects), and `helm-lint` / `helm-template` for Helm charts.
 
+## Shared Makefile
+
+[`make/go.mk`](make/go.mk) has all those targets, so the Go projects share one Makefile instead of keeping copies that drift apart.
+
+Each project keeps a copy at `.make/go.mk`, committed and pinned to a tag of this repository, and a short Makefile with its own settings:
+
+```makefile
+PROJECT_NAME := court
+MIN_COVERAGE := 45.0
+COMPONENTS := officer court   # builds cmd/officer and cmd/court; leave out for a single binary
+HELM_CHART := charts          # adds helm-lint and helm-template
+GO_MK_VERSION := v1.9
+
+include .make/go.mk
+```
+
+The copy is committed rather than downloaded on every run, so `make` works offline, builds are reproducible, and an update to `go.mk` reaches a project only through a reviewed commit. To update a project:
+
+```bash
+make update-go-mk GO_MK_VERSION=v1.10
+```
+
+Then set `GO_MK_VERSION` to the same tag in its Makefile and commit both files. `make help` lists the targets.
+
 Examples:
 
 - Single component: [wis2-ingest](https://github.com/ghdrope/wis2-ingest/tree/1.5.8/.github/workflows)
