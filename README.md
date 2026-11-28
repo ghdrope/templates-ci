@@ -32,25 +32,25 @@ The templates call `make` targets, so the project needs them in its Makefile: `l
 
 [`make/go.mk`](make/go.mk) has all those targets, so the Go projects share one Makefile instead of keeping copies that drift apart.
 
-Each project keeps a copy at `.make/go.mk`, committed and pinned to a tag of this repository, and a short Makefile with its own settings:
+Each project keeps a committed copy at `.make/go.mk`, and a short Makefile with its own settings:
 
 ```makefile
 PROJECT_NAME := court
 MIN_COVERAGE := 45.0
 COMPONENTS := officer court   # builds cmd/officer and cmd/court; leave out for a single binary
 HELM_CHART := charts          # adds helm-lint and helm-template
-GO_MK_VERSION := v1.9
 
 include .make/go.mk
 ```
 
-The copy is committed rather than downloaded on every run, so `make` works offline, builds are reproducible, and an update to `go.mk` reaches a project only through a reviewed commit. To update a project:
+The copy is committed rather than downloaded on every run, so `make` works offline, builds are reproducible, and an update to `go.mk` reaches a project only through a reviewed commit. Like the workflows, it follows `main`, so there are no tags to bump. To update a project:
 
 ```bash
-make update-go-mk GO_MK_VERSION=v1.10
+make update-go-mk                         # copy go.mk from main
+make update-go-mk GO_MK_VERSION=<ref>     # or from a branch, tag or commit
 ```
 
-Then set `GO_MK_VERSION` to the same tag in its Makefile and commit both files. `make help` lists the targets.
+The first line of the copy records the commit it came from. Review the diff and commit it. `make help` lists the targets.
 
 Examples:
 

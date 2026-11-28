@@ -4,9 +4,9 @@
 # Source: https://github.com/ghdrope/templates-ci/blob/main/make/go.mk
 #
 # DO NOT EDIT the copy of this file inside a project (.make/go.mk): it is
-# replaced on every update. Change it in templates-ci, tag a release, and run
-# `make update-go-mk GO_MK_VERSION=<tag>` in each project. Anything specific
-# to one project goes in that project's Makefile.
+# replaced on every update. Change it in templates-ci, then run
+# `make update-go-mk` in each project and commit the new copy. Anything
+# specific to one project goes in that project's Makefile.
 #
 # The project's Makefile sets its variables, then includes this file:
 #
@@ -15,7 +15,6 @@
 #   COMPONENTS    := api worker      # multi-binary projects: builds cmd/<component>
 #   BUILD_PATH    := ./cmd           # single-binary projects: package to build
 #   HELM_CHART    := charts          # enables helm-lint and helm-template
-#   GO_MK_VERSION := v1.9            # templates-ci tag this copy comes from
 #   include .make/go.mk
 # ==============================================================================
 
@@ -41,7 +40,8 @@ BUILD_PATH ?= ./cmd
 HELM_CHART ?=
 # Space separated list of govulncheck IDs to ignore (e.g. GO-2026-0001)
 GOVULN_ALLOWLIST ?=
-GO_MK_VERSION ?=
+# templates-ci branch, tag or commit that update-go-mk copies go.mk from
+GO_MK_VERSION ?= main
 
 # Build information injected into github.com/ghdrope/go-version.
 # Set LDFLAGS empty in projects that don't use go-version.
@@ -245,10 +245,17 @@ test-unit: ## Run unit tests with coverage enforcement
 
 
 # ==== go.mk ====
+# update-go-mk resolves GO_MK_VERSION to a commit and writes it on the first
+# line of the copy, so each project records which version it uses.
+GO_MK_REPO := ghdrope/templates-ci
+
 .PHONY: update-go-mk
-update-go-mk: ## Update this file to a templates-ci tag: make update-go-mk GO_MK_VERSION=<tag>
-	@if [ -z "$(GO_MK_VERSION)" ]; then echo "❌ GO_MK_VERSION is not set"; exit 1; fi
-	@echo "[TASK] Updating $(GO_MK_FILE) to templates-ci $(GO_MK_VERSION)"
-	@curl -fsSL "https://raw.githubusercontent.com/ghdrope/templates-ci/$(GO_MK_VERSION)/make/go.mk" -o "$(GO_MK_FILE).tmp"
-	@mv "$(GO_MK_FILE).tmp" "$(GO_MK_FILE)"
-	@echo "✅ $(GO_MK_FILE) updated. Set GO_MK_VERSION := $(GO_MK_VERSION) in the Makefile and commit both files"
+update-go-mk: ## Update .make/go.mk from templates-ci main (or GO_MK_VERSION=<ref>)
+	@echo "[TASK] Updating $(GO_MK_FILE) from $(GO_MK_REPO)@$(GO_MK_VERSION)"
+	@SHA=$$(curl -fsSL -H "Accept: application/vnd.github.sha" "https://api.github.com/repos/$(GO_MK_REPO)/commits/$(GO_MK_VERSION)") \
+		|| { echo "❌ Could not resolve $(GO_MK_REPO)@$(GO_MK_VERSION)"; exit 1; }; \
+	{ echo "# Copied from $(GO_MK_REPO)@$$SHA by 'make update-go-mk'. Don't edit this copy."; \
+		curl -fsSL "https://raw.githubusercontent.com/$(GO_MK_REPO)/$$SHA/make/go.mk"; } > "$(GO_MK_FILE).tmp" \
+		|| { rm -f "$(GO_MK_FILE).tmp"; echo "❌ Could not download go.mk at $$SHA"; exit 1; }; \
+	mv "$(GO_MK_FILE).tmp" "$(GO_MK_FILE)"; \
+	echo "✅ $(GO_MK_FILE) updated to $(GO_MK_REPO)@$$SHA. Review the diff and commit it"
