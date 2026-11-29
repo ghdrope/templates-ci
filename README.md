@@ -89,5 +89,5 @@ The tool versions in `make/go.mk` (e.g. `GOVULNCHECK_VERSION`) have a `# renovat
 
 Examples:
 
-- Single component: [wis2-ingest](https://github.com/ghdrope/wis2-ingest/tree/1.5.8/.github/workflows)
-- Multi component: [court](https://github.com/ghdrope/court/tree/0.0.16/.github/workflows)
+- Single component: [wis2-ingest](https://github.com/ghdrope/wis2-ingest/tree/main/.github/workflows)
+- Multi component: [court](https://github.com/ghdrope/court/tree/main/.github/workflows)
