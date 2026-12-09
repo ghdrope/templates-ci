@@ -18,7 +18,7 @@ env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
   PROJECT_NAME: ${{ github.event.repository.name }}
   # renovate: datasource=github-releases depName=golangci/golangci-lint
-  GOLANGCI_LINT_VERSION: v2.15.0
+  GOLANGCI_LINT_VERSION: v2.16.0
   # renovate: datasource=github-tags depName=boumenot/gocover-cobertura
   GOCOVER_COBERTURA_VERSION: v1.5.0
 
