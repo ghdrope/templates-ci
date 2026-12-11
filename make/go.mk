@@ -58,7 +58,7 @@ LDFLAGS ?= \
 
 # ==== Tools ====
 # renovate: datasource=go depName=golang.org/x/vuln
-GOVULNCHECK_VERSION ?= v1.10.0
+GOVULNCHECK_VERSION ?= v1.11.0
 
 # ==== Paths ====
 ARTIFACTS_DIR := $(CURDIR)/.reports/pipelines
