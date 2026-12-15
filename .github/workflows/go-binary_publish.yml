@@ -46,6 +46,7 @@ jobs:
         uses: actions/setup-go@v7
         with:
           go-version-file: ${{ inputs.go_version_file }}
+          check-latest: true         # newest patch release, so security fixes in the stdlib arrive without a go.mod change
           cache: false
 
       - name: Prepare release version and metadata
